@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/utils/widgets/flutter_toast.dart';
 import '../../../../../core/utils/widgets/pop_button.dart';
 import '../../riverpod_providers/login.controller/login_controller.dart';
@@ -20,7 +21,6 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen>
     with SingleTickerProviderStateMixin {
-  late Animation<double> opacity;
   late AnimationController animationController;
 
   @override
@@ -29,15 +29,11 @@ class _LoginScreenState extends State<LoginScreen>
 
     animationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 300),
-    );
-
-    opacity = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: animationController, curve: Curves.easeIn),
+      duration: const Duration(milliseconds: 1000),
     );
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Future.delayed(Duration(milliseconds: 100), () {
+      Future.delayed(const Duration(milliseconds: 100), () {
         if (mounted) {
           animationController.forward();
         }
@@ -47,27 +43,52 @@ class _LoginScreenState extends State<LoginScreen>
 
   @override
   void dispose() {
-    super.dispose();
     animationController.dispose();
+    super.dispose();
+  }
+
+  Widget _reveal(double begin, double end, Widget child) {
+    final curve = CurvedAnimation(
+      parent: animationController,
+      curve: Interval(begin, end, curve: Curves.easeOutCubic),
+    );
+    return FadeTransition(
+      opacity: curve,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.08),
+          end: Offset.zero,
+        ).animate(curve),
+        child: child,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(leading: const LoginScreenAppBar()),
-      body: Center(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: FadeTransition(
-              opacity: opacity,
+      backgroundColor: AppColors.background,
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        forceMaterialTransparency: true,
+        elevation: 0,
+        leading: const LoginScreenAppBar(),
+      ),
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(gradient: AppColors.pageGradient),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
               child: Column(
                 children: [
-                  const LoginLogo(),
-
-                  const SizedBox(height: 20),
-
-                  const LoginScreens(),
+                  _reveal(0.0, 0.55, const LoginLogo()),
+                  const SizedBox(height: 28),
+                  _reveal(0.25, 1.0, const LoginScreens()),
                 ],
               ),
             ),
@@ -102,202 +123,396 @@ class _LoginScreensState extends ConsumerState<LoginScreens> {
 
   @override
   void dispose() {
-    super.dispose();
-
     _emailController.dispose();
     _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    FocusScope.of(context).unfocus();
+
+    log("login");
+
+    await userLogin(
+      email: _emailController.text.trim(),
+      password: _passwordController.text.trim(),
+      ref: ref,
+      context: context,
+    );
+
+    // _emailController.clear();
+    // _passwordController.clear();
   }
 
   @override
   Widget build(BuildContext context) {
     final loginProvider = ref.watch(loginControllerProvider);
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-
-          decoration: BoxDecoration(
-            color: const Color(0xFFF1F5F9),
-            borderRadius: BorderRadius.circular(12),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: AppColors.border),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.shadowSoft,
+            blurRadius: 30,
+            offset: Offset(0, 14),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Email',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Color(0xFF94A3B8),
-                  fontWeight: FontWeight.w500,
+        ],
+      ),
+      child: Column(
+        children: [
+          _AuthField(
+            label: 'Email',
+            hint: 'you@college.edu',
+            icon: Icons.mail_outline_rounded,
+            controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+          ),
+
+          const SizedBox(height: 14),
+
+          _AuthField(
+            label: 'Password',
+            hint: 'Enter your password',
+            icon: Icons.lock_outline_rounded,
+            controller: _passwordController,
+            obscureText: obscurePassword,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+            suffix: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => setState(() => obscurePassword = !obscurePassword),
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Icon(
+                  obscurePassword
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  color: AppColors.textHint,
+                  size: 20,
                 ),
               ),
-              TextField(
-                controller: _emailController,
-                style: const TextStyle(fontSize: 14, color: Color(0xFF0F172A)),
-                decoration: const InputDecoration(
-                  isDense: true,
-                  contentPadding: EdgeInsets.only(top: 4, bottom: 4),
-                  border: InputBorder.none,
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          const ForgetPassword(),
+
+          const SizedBox(height: 12),
+
+          _GradientButton(
+            onTap: loginProvider ? null : _submit,
+            child: loginProvider
+                ? const Center(child: Loader())
+                : const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'Sign in',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textOnPrimary,
+                        ),
+                      ),
+                      SizedBox(width: 8),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 20,
+                        color: AppColors.textOnPrimary,
+                      ),
+                    ],
+                  ),
+          ),
+
+          const SizedBox(height: 20),
+
+          const _OrDivider(),
+
+          const SizedBox(height: 20),
+
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: () {},
+              style: OutlinedButton.styleFrom(
+                backgroundColor: AppColors.surface,
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                side: const BorderSide(color: AppColors.border, width: 1.4),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(30),
                 ),
               ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 10),
-
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF1F5F9),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Password',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Color(0xFF94A3B8),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              Row(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _passwordController,
-                      obscureText: obscurePassword,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFF0F172A),
-                        letterSpacing: 2.0,
-                      ),
-                      decoration: const InputDecoration(
-                        isDense: true,
-                        contentPadding: EdgeInsets.only(top: 4, bottom: 4),
-                        border: InputBorder.none,
-                      ),
+                  Image.asset(
+                    "assets/google_logo.png",
+                    height: 20,
+                    errorBuilder: (context, error, stackTrace) => const Icon(
+                      Icons.g_mobiledata_rounded,
+                      size: 26,
+                      color: AppColors.primary,
                     ),
                   ),
-                  GestureDetector(
-                    onTap: () {
-                      obscurePassword = !obscurePassword;
-                      setState(() {});
-                    },
-                    child: Icon(
-                      obscurePassword
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      color: const Color(0xFF94A3B8),
-                      size: 20,
+
+                  const SizedBox(width: 10),
+
+                  const Text(
+                    'Sign in with Google',
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                 ],
               ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 20),
-
-        const ForgetPassword(),
-
-        const SizedBox(height: 15),
-
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: () async {
-              FocusScope.of(context).unfocus();
-
-              log("login");
-
-              await userLogin(
-                email: _emailController.text.trim(),
-                password: _passwordController.text.trim(),
-                ref: ref,
-                context: context,
-              );
-
-              // _emailController.clear();
-              // _passwordController.clear();
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color.fromARGB(255, 9, 48, 113),
-              foregroundColor: Colors.white,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(30),
-              ),
-            ),
-            child: loginProvider
-                ? Center(child: Loader())
-                : Text(
-                    'Sign in',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                  ),
-          ),
-        ),
-
-        const SizedBox(height: 12),
-
-        OutlinedButton(
-          onPressed: () {},
-          style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            side: const BorderSide(color: Color(0xFFE2E8F0)),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(30),
             ),
           ),
-          child: Row(
+
+          const SizedBox(height: 24),
+
+          Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Image.asset("assets/google_logo.png", height: 20),
-
-              const SizedBox(width: 8),
-
               const Text(
-                'Sign in with Google',
+                "Don't have an account? ",
                 style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF0F172A),
+                  fontSize: 13.5,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              GestureDetector(
+                onTap: () {
+                  context.pushNamed(RouteName.signUpScreenName);
+                },
+                child: const Text(
+                  'Sign up',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.accent,
+                  ),
                 ),
               ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Input field that highlights itself while focused.
+class _AuthField extends StatefulWidget {
+  const _AuthField({
+    required this.label,
+    required this.hint,
+    required this.icon,
+    required this.controller,
+    this.obscureText = false,
+    this.keyboardType,
+    this.textInputAction,
+    this.onSubmitted,
+    this.suffix,
+  });
+
+  final String label;
+  final String hint;
+  final IconData icon;
+  final TextEditingController controller;
+  final bool obscureText;
+  final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onSubmitted;
+  final Widget? suffix;
+
+  @override
+  State<_AuthField> createState() => _AuthFieldState();
+}
+
+class _AuthFieldState extends State<_AuthField> {
+  final FocusNode _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final focused = _focus.hasFocus;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: focused ? AppColors.surface : AppColors.backgroundSoft,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: focused ? AppColors.accent : AppColors.border,
+          width: focused ? 1.8 : 1.2,
         ),
-
-        const SizedBox(height: 24),
-
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text(
-              "Don't have an account? ",
-              style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
-            ),
-            GestureDetector(
-              onTap: () {
-                context.pushNamed(RouteName.signUpScreenName);
-              },
-              child: const Text(
-                'Sign up',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF0F172A),
+        boxShadow: focused
+            ? const [
+                BoxShadow(
+                  color: Color.fromRGBO(59, 111, 224, 0.16),
+                  blurRadius: 14,
+                  offset: Offset(0, 6),
                 ),
-              ),
+              ]
+            : null,
+      ),
+      child: Row(
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: focused
+                  ? AppColors.accent
+                  : AppColors.accent.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              widget.icon,
+              size: 20,
+              color: focused ? AppColors.textOnPrimary : AppColors.accent,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: focused ? AppColors.accent : AppColors.textHint,
+                  ),
+                ),
+                TextField(
+                  controller: widget.controller,
+                  focusNode: _focus,
+                  obscureText: widget.obscureText,
+                  keyboardType: widget.keyboardType,
+                  textInputAction: widget.textInputAction,
+                  onSubmitted: widget.onSubmitted,
+                  cursorColor: AppColors.accent,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textPrimary,
+                    letterSpacing: widget.obscureText ? 2.0 : 0,
+                  ),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    contentPadding: const EdgeInsets.only(top: 4, bottom: 2),
+                    border: InputBorder.none,
+                    hintText: widget.hint,
+                    hintStyle: const TextStyle(
+                      fontSize: 14,
+                      letterSpacing: 0,
+                      color: AppColors.textHint,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (widget.suffix != null) widget.suffix!,
+        ],
+      ),
+    );
+  }
+}
+
+class _GradientButton extends StatefulWidget {
+  const _GradientButton({required this.child, required this.onTap});
+
+  final Widget child;
+  final VoidCallback? onTap;
+
+  @override
+  State<_GradientButton> createState() => _GradientButtonState();
+}
+
+class _GradientButtonState extends State<_GradientButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedScale(
+      scale: _pressed ? 0.97 : 1.0,
+      duration: const Duration(milliseconds: 120),
+      child: Container(
+        width: double.infinity,
+        height: 54,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(30),
+          gradient: AppColors.primaryGradient,
+          boxShadow: const [
+            BoxShadow(
+              color: AppColors.shadowStrong,
+              blurRadius: 18,
+              offset: Offset(0, 8),
             ),
           ],
         ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(30),
+            onTap: widget.onTap,
+            onHighlightChanged: (v) {
+              if (_pressed != v) setState(() => _pressed = v);
+            },
+            child: widget.child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OrDivider extends StatelessWidget {
+  const _OrDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Row(
+      children: [
+        Expanded(child: Divider(color: AppColors.divider, thickness: 1.2)),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 14),
+          child: Text(
+            'or continue with',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textHint,
+            ),
+          ),
+        ),
+        Expanded(child: Divider(color: AppColors.divider, thickness: 1.2)),
       ],
     );
   }
@@ -312,42 +527,46 @@ class LoginLogo extends StatelessWidget {
       children: [
         Center(
           child: Container(
-            width: 56,
-            height: 56,
+            width: 72,
+            height: 72,
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(16),
+              color: AppColors.primary,
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: const [
+                BoxShadow(
+                  color: AppColors.shadowStrong,
+                  blurRadius: 22,
+                  offset: Offset(0, 10),
+                ),
+              ],
             ),
             child: Stack(
               alignment: Alignment.center,
               children: [
                 Positioned(
-                  left: 8,
-                  top: 8,
+                  left: 14,
+                  top: 14,
                   child: Container(
-                    width: 32,
-                    height: 32,
+                    width: 30,
+                    height: 30,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: const Color(0xFF0F172A),
+                        color: AppColors.textOnPrimary,
                         width: 4,
                       ),
                     ),
                   ),
                 ),
                 Positioned(
-                  right: 8,
-                  bottom: 8,
+                  right: 14,
+                  bottom: 14,
                   child: Container(
-                    width: 32,
-                    height: 32,
+                    width: 30,
+                    height: 30,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: const Color(0xFFCBD5E1),
-                        width: 4,
-                      ),
+                      border: Border.all(color: AppColors.highlight, width: 4),
                     ),
                   ),
                 ),
@@ -362,19 +581,19 @@ class LoginLogo extends StatelessWidget {
           'Welcome back',
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-            color: Color(0xFF0F172A),
+            fontSize: 28,
+            fontWeight: FontWeight.w800,
+            color: AppColors.textPrimary,
             letterSpacing: -0.5,
           ),
         ),
 
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
 
         const Text(
-          'Please enter your details.',
+          'Sign in to continue to Campus Flow.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14, color: Color(0xFF64748B)),
+          style: TextStyle(fontSize: 14.5, color: AppColors.textSecondary),
         ),
       ],
     );
@@ -386,28 +605,24 @@ class ForgetPassword extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            TextButton(
-              onPressed: () {},
-              style: TextButton.styleFrom(
-                padding: EdgeInsets.zero,
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: const Text(
-                'Forgot password',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF0F172A),
-                ),
-              ),
+        TextButton(
+          onPressed: () {},
+          style: TextButton.styleFrom(
+            padding: EdgeInsets.zero,
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          child: const Text(
+            'Forgot password?',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: AppColors.accent,
             ),
-          ],
+          ),
         ),
       ],
     );

@@ -119,7 +119,7 @@ class ImageAnimationState extends ConsumerState<ImageAnimation>
       scale: scale,
       child: FadeTransition(
         opacity: opacity,
-        child: Image.asset("assets/app_logo.png"),
+        child: Image.asset("assets/images/app_logo.png"),
       ),
     );
   }
