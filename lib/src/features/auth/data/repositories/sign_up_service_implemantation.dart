@@ -7,12 +7,12 @@ import '../../domain/repositories/sign_up_service.dart';
 
 class SignUpServiceImplemantation implements SignUpService {
   SignUpServiceImplemantation({
-    required this._firebaseAuth,
-    required this._firebaseFirestore,
+    required this.firebaseAuth,
+    required this.firebaseFirestore,
   });
 
-  final FirebaseAuth _firebaseAuth;
-  final FirebaseFirestore _firebaseFirestore;
+  final FirebaseAuth firebaseAuth;
+  final FirebaseFirestore firebaseFirestore;
 
   @override
   Future<UserCredential?> signUpUser({
@@ -23,7 +23,7 @@ class SignUpServiceImplemantation implements SignUpService {
   }) async {
     try {
       if (fullName.isNotEmpty || email.isNotEmpty || password.isNotEmpty) {
-        UserCredential userCredential = await _firebaseAuth
+        UserCredential userCredential = await firebaseAuth
             .createUserWithEmailAndPassword(
               email: email.trim(),
               password: password.trim(),
@@ -32,7 +32,7 @@ class SignUpServiceImplemantation implements SignUpService {
         User? user = userCredential.user;
 
         if (user != null) {
-          await _firebaseFirestore.collection('users').doc(user.uid).set({
+          await firebaseFirestore.collection('users').doc(user.uid).set({
             'uid': user.uid,
             'fullName': fullName.trim(),
             'email': email.trim(),

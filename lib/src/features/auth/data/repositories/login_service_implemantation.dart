@@ -3,17 +3,19 @@ import 'dart:developer';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:compus_flow_app/src/features/auth/domain/repositories/login_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+//import 'package:flutter/material.dart';
 
 import '../../../../core/utils/widgets/flutter_toast.dart';
 
 class LoginServiceImplemantation implements LoginService {
-  final FirebaseAuth _firebaseAuth;
-  final FirebaseFirestore _firebaseFirestore;
+  final FirebaseAuth firebaseAuth;
+  final FirebaseFirestore firebaseFirestore;
 
   const LoginServiceImplemantation({
-    required this._firebaseAuth,
-    required this._firebaseFirestore,
+    required this.firebaseAuth,
+    required this.firebaseFirestore,
   });
 
   @override
@@ -28,7 +30,7 @@ class LoginServiceImplemantation implements LoginService {
         return null;
       }
 
-      UserCredential userCredential = await _firebaseAuth
+      UserCredential userCredential = await firebaseAuth
           .signInWithEmailAndPassword(
             email: email.trim(),
             password: password.trim(),
@@ -43,7 +45,7 @@ class LoginServiceImplemantation implements LoginService {
       if (userRole == selectedRole) {
         return userCredential;
       } else {
-        await _firebaseAuth.signOut();
+        await firebaseAuth.signOut();
 
         await FlutterToast(
           backgroundColor: Colors.black,
@@ -78,7 +80,7 @@ class LoginServiceImplemantation implements LoginService {
   @override
   Future<Map<String, dynamic>?> fetchUserProfile(String uid) async {
     try {
-      DocumentSnapshot<Map<String, dynamic>> userDoc = await _firebaseFirestore
+      DocumentSnapshot<Map<String, dynamic>> userDoc = await firebaseFirestore
           .collection('users')
           .doc(uid)
           .get();
