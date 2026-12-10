@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../../../core/constants/app_colors.dart';
-import '../../../../../core/constants/app_size.dart';
 import 'splash_brand.dart';
 import 'splash_loader.dart';
 
@@ -148,9 +147,7 @@ class _SplashBody extends StatelessWidget {
     final footerFade = _curve(0.75, 1.00, Curves.easeOut);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSizes.horizontalPadding,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Column(
         children: [
           const Spacer(flex: 3),
