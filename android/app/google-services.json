@@ -1,0 +1,68 @@
+{
+  "project_info": {
+    "project_number": "335146168737",
+    "project_id": "campusflow-mobile-app",
+    "storage_bucket": "campusflow-mobile-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:335146168737:android:36216dbbb3f5463e9e1be0",
+        "android_client_info": {
+          "package_name": "com.example.campus_flow"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "335146168737-esretpibgh27dn4di99kn8h6htlkm4j3.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDFDJANdAUVuevYErvVk-J_IO2DCUWQCQ4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "335146168737-esretpibgh27dn4di99kn8h6htlkm4j3.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:335146168737:android:e41d6c613699ce6d9e1be0",
+        "android_client_info": {
+          "package_name": "com.example.compus_flow_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "335146168737-esretpibgh27dn4di99kn8h6htlkm4j3.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDFDJANdAUVuevYErvVk-J_IO2DCUWQCQ4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "335146168737-esretpibgh27dn4di99kn8h6htlkm4j3.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

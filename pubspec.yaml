@@ -1,0 +1,35 @@
+name: compus_flow_app
+description: "A new Flutter project."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.3
+
+dependencies:
+  cloud_firestore: ^7.2.0
+  firebase_auth: ^7.1.0
+  firebase_core: ^5.2.0
+  flutter:
+    sdk: flutter
+  fluttertoast: ^10.0.3
+  google_sign_in: ^7.2.0
+  shared_preferences: ^2.5.6
+  flutter_riverpod: ^3.5.0
+  riverpod_annotation: ^4.0.8
+  freezed_annotation: ^3.1.0
+  go_router: ^18.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  json_serializable: ^6.9.5
+  build_runner: ^2.17.1
+  riverpod_generator: ^4.0.10
+  freezed: ^4.0.3
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/
