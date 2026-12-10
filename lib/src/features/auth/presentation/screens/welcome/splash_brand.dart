@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../../core/constants/app_colors.dart';
-import '../../../../../core/constants/app_size.dart';
-import '../../../../../core/constants/app_text.dart';
 import '../../riverpod_providers/login.controller/user_controller.dart';
 
 class SplashBrand extends StatelessWidget {
@@ -17,10 +15,10 @@ class SplashBrand extends StatelessWidget {
       children: [
         const ImageAnimation(),
         const Text(
-          AppStrings.appName,
+          'CampusFlow',
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: AppSizes.titleFontSize,
+            fontSize: 36,
             fontWeight: FontWeight.bold,
             color: AppColors.textPrimary,
             letterSpacing: -1,
@@ -30,10 +28,10 @@ class SplashBrand extends StatelessWidget {
         const SizedBox(height: 5),
 
         const Text(
-          AppStrings.tagline,
+          'Smart College Operations Platform',
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: AppSizes.taglineFontSize,
+            fontSize: 15,
             fontWeight: FontWeight.w400,
             color: AppColors.textSecondary,
           ),
