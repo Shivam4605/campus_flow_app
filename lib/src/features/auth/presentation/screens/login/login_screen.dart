@@ -654,7 +654,7 @@ Future<void> userLogin({
     if (status) {
       if (!context.mounted) return;
 
-      context.pushReplacementNamed(RouteName.studentHomeScreenName);
+      context.goNamed(RouteName.studentHomeScreenName);
     }
   } on FirebaseAuthException catch (e) {
     if (!context.mounted) return;
