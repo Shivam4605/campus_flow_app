@@ -22,7 +22,7 @@ class SignUpServiceImplemantation implements SignUpService {
     required String selectedRole,
   }) async {
     try {
-      if (fullName.isNotEmpty || email.isNotEmpty || password.isNotEmpty) {
+      if (fullName.isNotEmpty && email.isNotEmpty && password.isNotEmpty) {
         UserCredential userCredential = await firebaseAuth
             .createUserWithEmailAndPassword(
               email: email.trim(),
