@@ -1,11 +1,16 @@
+import 'package:compus_flow_app/src/app/routes/route_name.dart';
 import 'package:compus_flow_app/src/features/auth/presentation/screens/login/login_screen.dart';
 import 'package:compus_flow_app/src/features/auth/presentation/screens/sign.up/signup_screen.dart';
 import 'package:compus_flow_app/src/features/auth/presentation/screens/welcome/onboarding_screen.dart';
 import 'package:compus_flow_app/src/features/auth/presentation/screens/welcome/role_select_screen.dart';
 import 'package:compus_flow_app/src/features/auth/presentation/screens/welcome/splash_screen.dart';
-import 'package:compus_flow_app/src/features/student/presentation/screens/student_home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../features/student/presentation/screens/complaint_register_screen/complaint_register_screens.dart';
+import '../../features/student/presentation/screens/events_management_screen/event_screen.dart';
+import '../../features/student/presentation/screens/notices_screen/notices_management_screen.dart';
+import '../../features/student/presentation/screens/student_home_screen/student_bottom_nav.dart';
 
 class AppRoute {
   static CustomTransitionPage<T> slideFadeTransition<T>({
@@ -51,7 +56,7 @@ final GoRouter goRouter = GoRouter(
   routes: [
     GoRoute(
       path: '/splash/screen',
-      name: 'splash_screen',
+      name: RouteName.splashScreenName,
       pageBuilder: (context, state) {
         return AppRoute.slideFadeTransition(
           state: state,
@@ -62,18 +67,18 @@ final GoRouter goRouter = GoRouter(
 
     GoRoute(
       path: '/student/home/screen',
-      name: 'student_home_screen',
+      name: RouteName.studentHomeScreenName,
       pageBuilder: (context, state) {
         return AppRoute.slideFadeTransition(
           state: state,
-          child: const StudentHomeScreen(),
+          child: const StudentBottomNav(),
         );
       },
     ),
 
     GoRoute(
       path: '/onboarding/screen',
-      name: 'onboarding_screen',
+      name: RouteName.onboardingScreenName,
       pageBuilder: (context, state) {
         return AppRoute.slideFadeTransition(
           state: state,
@@ -84,7 +89,7 @@ final GoRouter goRouter = GoRouter(
 
     GoRoute(
       path: '/role/select/screen',
-      name: 'role_select_screen',
+      name: RouteName.roleSelectScreenName,
       pageBuilder: (context, state) {
         return AppRoute.slideFadeTransition(
           state: state,
@@ -95,7 +100,7 @@ final GoRouter goRouter = GoRouter(
 
     GoRoute(
       path: '/login/screen',
-      name: 'login_screen',
+      name: RouteName.loginScreenName,
       pageBuilder: (context, state) {
         return AppRoute.slideFadeTransition(
           state: state,
@@ -106,11 +111,44 @@ final GoRouter goRouter = GoRouter(
 
     GoRoute(
       path: '/signUp/screen',
-      name: 'signUp_screen',
+      name: RouteName.signUpScreenName,
       pageBuilder: (context, state) {
         return AppRoute.slideFadeTransition(
           state: state,
           child: const SignUpScreen(),
+        );
+      },
+    ),
+
+    GoRoute(
+      path: '/complaints/screen',
+      name: RouteName.complaintsScreenName,
+      pageBuilder: (context, state) {
+        return AppRoute.slideFadeTransition(
+          state: state,
+          child: const ComplaintsScreen(),
+        );
+      },
+    ),
+
+    GoRoute(
+      path: '/notice/screen',
+      name: RouteName.noticesScreenName,
+      pageBuilder: (context, state) {
+        return AppRoute.slideFadeTransition(
+          state: state,
+          child: const NoticesScreen(),
+        );
+      },
+    ),
+
+    GoRoute(
+      path: '/event/screen',
+      name: RouteName.eventScreenName,
+      pageBuilder: (context, state) {
+        return AppRoute.slideFadeTransition(
+          state: state,
+          child: const EventsScreen(),
         );
       },
     ),
