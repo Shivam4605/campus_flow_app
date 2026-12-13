@@ -33,8 +33,35 @@ abstract final class AppColors {
   static const Color error = Color(0xFFEF4444);
   static const Color info = accent;
 
+  static const Color accentSoft = Color(0xFFE6EEFF);
+  static const Color secondarySoft = Color(0xFFEBE9FF);
+  static const Color highlightSoft = Color(0xFFD9F7FF);
+  static const Color pinkSoft = Color(0xFFFFE6F6);
+  static const Color successSoft = Color(0xFFDCFCE7);
+  static const Color warningSoft = Color(0xFFFEF3C7);
+  static const Color errorSoft = Color(0xFFFEE2E2);
+
+  static const Color glass = Color.fromRGBO(255, 255, 255, 0.72);
+  static const Color glassBorder = Color.fromRGBO(255, 255, 255, 0.60);
+  static const Color cardShadow = Color.fromRGBO(19, 38, 83, 0.08);
+  static const Color onPrimaryMuted = Color.fromRGBO(255, 255, 255, 0.70);
+  static const Color onPrimaryFaint = Color.fromRGBO(255, 255, 255, 0.14);
+  static const Color navInactive = textHint;
+
   static const LinearGradient primaryGradient = LinearGradient(
     colors: [primary, accent],
+  );
+
+  static const LinearGradient accentGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [secondary, accent],
+  );
+
+  static const LinearGradient cardGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [primary, primaryLight, accent],
   );
 
   static const LinearGradient pageGradient = LinearGradient(
