@@ -3,8 +3,6 @@
 // import '../../../../../core/constants/app_colors.dart';
 // import '../../models/lost_found_item_model.dart';
 
-// enum ItemType { lost, found }
-
 // const _categories = [
 //   'All',
 //   'Phones',
@@ -1422,6 +1420,8 @@ import 'package:flutter/material.dart';
 import '../../../../../core/constants/app_colors.dart';
 
 /* ───────────────────────── MODELS + SAMPLE DATA ───────────────────────── */
+
+enum ItemType { lost, found }
 
 class LfPerson {
   const LfPerson({
