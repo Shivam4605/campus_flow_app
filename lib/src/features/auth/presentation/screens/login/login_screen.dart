@@ -1,5 +1,6 @@
 import 'dart:developer';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:compus_flow_app/src/app/routes/route_name.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -52,6 +53,7 @@ class _LoginScreenState extends State<LoginScreen>
       parent: animationController,
       curve: Interval(begin, end, curve: Curves.easeOutCubic),
     );
+
     return FadeTransition(
       opacity: curve,
       child: SlideTransition(
@@ -99,6 +101,10 @@ class _LoginScreenState extends State<LoginScreen>
   }
 }
 
+// ==================================================
+// LOGIN APP BAR
+// ==================================================
+
 class LoginScreenAppBar extends StatelessWidget {
   const LoginScreenAppBar({super.key});
 
@@ -107,6 +113,10 @@ class LoginScreenAppBar extends StatelessWidget {
     return const PopButton();
   }
 }
+
+// ==================================================
+// LOGIN FORM
+// ==================================================
 
 class LoginScreens extends ConsumerStatefulWidget {
   const LoginScreens({super.key});
@@ -117,9 +127,11 @@ class LoginScreens extends ConsumerStatefulWidget {
 
 class _LoginScreensState extends ConsumerState<LoginScreens> {
   final TextEditingController _emailController = TextEditingController();
+
   final TextEditingController _passwordController = TextEditingController();
 
   bool obscurePassword = true;
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -129,24 +141,37 @@ class _LoginScreensState extends ConsumerState<LoginScreens> {
   }
 
   Future<void> _submit() async {
+    if (_isSubmitting || ref.read(loginControllerProvider)) {
+      return;
+    }
+
     FocusScope.of(context).unfocus();
 
-    log("login");
+    setState(() {
+      _isSubmitting = true;
+    });
 
-    await userLogin(
-      email: _emailController.text.trim(),
-      password: _passwordController.text.trim(),
-      ref: ref,
-      context: context,
-    );
-
-    // _emailController.clear();
-    // _passwordController.clear();
+    try {
+      await userLogin(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+        ref: ref,
+        context: context,
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final loginProvider = ref.watch(loginControllerProvider);
+
+    final isLoading = loginProvider || _isSubmitting;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
@@ -185,7 +210,11 @@ class _LoginScreensState extends ConsumerState<LoginScreens> {
             onSubmitted: (_) => _submit(),
             suffix: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => setState(() => obscurePassword = !obscurePassword),
+              onTap: () {
+                setState(() {
+                  obscurePassword = !obscurePassword;
+                });
+              },
               child: Padding(
                 padding: const EdgeInsets.all(4),
                 child: Icon(
@@ -206,8 +235,8 @@ class _LoginScreensState extends ConsumerState<LoginScreens> {
           const SizedBox(height: 12),
 
           _GradientButton(
-            onTap: loginProvider ? null : _submit,
-            child: loginProvider
+            onTap: isLoading ? null : _submit,
+            child: isLoading
                 ? const Center(child: Loader())
                 : const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -239,7 +268,7 @@ class _LoginScreensState extends ConsumerState<LoginScreens> {
           SizedBox(
             width: double.infinity,
             child: OutlinedButton(
-              onPressed: () {},
+              onPressed: isLoading ? null : () {},
               style: OutlinedButton.styleFrom(
                 backgroundColor: AppColors.surface,
                 padding: const EdgeInsets.symmetric(vertical: 15),
@@ -252,13 +281,15 @@ class _LoginScreensState extends ConsumerState<LoginScreens> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Image.asset(
-                    "assets/google_logo.png",
+                    'assets/google_logo.png',
                     height: 20,
-                    errorBuilder: (context, error, stackTrace) => const Icon(
-                      Icons.g_mobiledata_rounded,
-                      size: 26,
-                      color: AppColors.primary,
-                    ),
+                    errorBuilder: (context, error, stackTrace) {
+                      return const Icon(
+                        Icons.g_mobiledata_rounded,
+                        size: 26,
+                        color: AppColors.primary,
+                      );
+                    },
                   ),
 
                   const SizedBox(width: 10),
@@ -289,9 +320,11 @@ class _LoginScreensState extends ConsumerState<LoginScreens> {
                 ),
               ),
               GestureDetector(
-                onTap: () {
-                  context.pushNamed(RouteName.signUpScreenName);
-                },
+                onTap: isLoading
+                    ? null
+                    : () {
+                        context.pushNamed(RouteName.signUpScreenName);
+                      },
                 child: const Text(
                   'Sign up',
                   style: TextStyle(
@@ -309,7 +342,10 @@ class _LoginScreensState extends ConsumerState<LoginScreens> {
   }
 }
 
-/// Input field that highlights itself while focused.
+// ==================================================
+// CUSTOM AUTHENTICATION INPUT FIELD
+// ==================================================
+
 class _AuthField extends StatefulWidget {
   const _AuthField({
     required this.label,
@@ -343,8 +379,11 @@ class _AuthFieldState extends State<_AuthField> {
   @override
   void initState() {
     super.initState();
+
     _focus.addListener(() {
-      if (mounted) setState(() {});
+      if (mounted) {
+        setState(() {});
+      }
     });
   }
 
@@ -396,7 +435,9 @@ class _AuthFieldState extends State<_AuthField> {
               color: focused ? AppColors.textOnPrimary : AppColors.accent,
             ),
           ),
+
           const SizedBox(width: 12),
+
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -409,6 +450,7 @@ class _AuthFieldState extends State<_AuthField> {
                     color: focused ? AppColors.accent : AppColors.textHint,
                   ),
                 ),
+
                 TextField(
                   controller: widget.controller,
                   focusNode: _focus,
@@ -417,6 +459,8 @@ class _AuthFieldState extends State<_AuthField> {
                   textInputAction: widget.textInputAction,
                   onSubmitted: widget.onSubmitted,
                   cursorColor: AppColors.accent,
+                  autocorrect: !widget.obscureText,
+                  enableSuggestions: !widget.obscureText,
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w500,
@@ -438,12 +482,17 @@ class _AuthFieldState extends State<_AuthField> {
               ],
             ),
           ),
+
           if (widget.suffix != null) widget.suffix!,
         ],
       ),
     );
   }
 }
+
+// ==================================================
+// GRADIENT LOGIN BUTTON
+// ==================================================
 
 class _GradientButton extends StatefulWidget {
   const _GradientButton({required this.child, required this.onTap});
@@ -482,8 +531,12 @@ class _GradientButtonState extends State<_GradientButton> {
           child: InkWell(
             borderRadius: BorderRadius.circular(30),
             onTap: widget.onTap,
-            onHighlightChanged: (v) {
-              if (_pressed != v) setState(() => _pressed = v);
+            onHighlightChanged: (value) {
+              if (_pressed != value) {
+                setState(() {
+                  _pressed = value;
+                });
+              }
             },
             child: widget.child,
           ),
@@ -492,6 +545,10 @@ class _GradientButtonState extends State<_GradientButton> {
     );
   }
 }
+
+// ==================================================
+// OR DIVIDER
+// ==================================================
 
 class _OrDivider extends StatelessWidget {
   const _OrDivider();
@@ -517,6 +574,10 @@ class _OrDivider extends StatelessWidget {
     );
   }
 }
+
+// ==================================================
+// LOGIN LOGO
+// ==================================================
 
 class LoginLogo extends StatelessWidget {
   const LoginLogo({super.key});
@@ -558,6 +619,7 @@ class LoginLogo extends StatelessWidget {
                     ),
                   ),
                 ),
+
                 Positioned(
                   right: 14,
                   bottom: 14,
@@ -600,6 +662,10 @@ class LoginLogo extends StatelessWidget {
   }
 }
 
+// ==================================================
+// FORGOT PASSWORD
+// ==================================================
+
 class ForgetPassword extends StatelessWidget {
   const ForgetPassword({super.key});
 
@@ -629,36 +695,132 @@ class ForgetPassword extends StatelessWidget {
   }
 }
 
+// ==================================================
+// USER LOGIN AND ROLE-BASED NAVIGATION
+// ==================================================
+
 Future<void> userLogin({
   required BuildContext context,
   required String email,
   required String password,
   required WidgetRef ref,
 }) async {
-  if (email.isEmpty || password.isEmpty) {
-    await FlutterToast(
-      backgroundColor: Colors.black,
-      msg: 'All Field is Required',
-      fontSize: 15,
-      textColor: Colors.white,
-    ).flutterToastWidgets();
+  // Validate input fields
+  if (email.trim().isEmpty || password.isEmpty) {
+    await _showLoginToast('All fields are required.');
 
     return;
   }
 
   try {
-    bool status = await ref
+    // Authenticate using existing Riverpod controller
+    final bool status = await ref
         .read(loginControllerProvider.notifier)
-        .login(email: email.trim(), password: password.trim(), ref: ref);
+        .login(email: email.trim(), password: password, ref: ref);
 
-    if (status) {
-      if (!context.mounted) return;
+    if (!status) {
+      return;
+    }
 
-      context.goNamed(RouteName.studentHomeScreenName);
+    // Retrieve authenticated Firebase user
+    final User? user = FirebaseAuth.instance.currentUser;
+
+    if (user == null) {
+      await _showLoginToast('Authentication failed. Please try again.');
+
+      return;
+    }
+
+    // Retrieve user profile from Firestore
+    final DocumentSnapshot<Map<String, dynamic>> userDocument =
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .get(const GetOptions(source: Source.server));
+
+    // Validate user profile
+    if (!userDocument.exists || userDocument.data() == null) {
+      await FirebaseAuth.instance.signOut();
+
+      await _showLoginToast('User profile not found.');
+
+      return;
+    }
+
+    final Map<String, dynamic> userData = userDocument.data()!;
+
+    // Retrieve and normalize authenticated role
+    final String role = userData['role']?.toString().trim().toLowerCase() ?? '';
+
+    log('Login successful');
+    log('Authenticated role: $role');
+
+    // Validate supported roles
+    if (role != 'student' && role != 'faculty') {
+      await FirebaseAuth.instance.signOut();
+
+      await _showLoginToast('Invalid user role.');
+
+      return;
+    }
+
+    if (!context.mounted) {
+      return;
+    }
+
+    // ==========================================
+    // FACULTY AND STUDENT DASHBOARD NAVIGATION
+    // ==========================================
+
+    switch (role) {
+      case 'faculty':
+        log('Opening Faculty Dashboard');
+
+        context.goNamed(RouteName.facultyHomeScreenName);
+
+        break;
+
+      case 'student':
+        log('Opening Student Dashboard');
+
+        context.goNamed(RouteName.studentHomeScreenName);
+
+        break;
     }
   } on FirebaseAuthException catch (e) {
-    if (!context.mounted) return;
-    log("$e");
-    return;
+    log(
+      'Firebase Authentication Error: '
+      '${e.code} - ${e.message}',
+    );
+
+    await _showLoginToast(e.message ?? 'Authentication failed.');
+  } on FirebaseException catch (e) {
+    log(
+      'Firebase Error: '
+      '${e.code} - ${e.message}',
+    );
+
+    await FirebaseAuth.instance.signOut();
+
+    await _showLoginToast('Unable to retrieve user profile.');
+  } catch (e, stackTrace) {
+    log('Login Error', error: e, stackTrace: stackTrace);
+
+    await FirebaseAuth.instance.signOut();
+
+    await _showLoginToast('Unable to complete login. Please try again.');
   }
+}
+
+// ==================================================
+// REUSABLE LOGIN TOAST
+// ==================================================
+
+Future<void> _showLoginToast(String message) async {
+  await FlutterToast(
+    backgroundColor: Colors.black,
+    msg: message,
+    fontSize: 15,
+    textColor: Colors.white,
+  ).flutterToastWidgets();
 }
