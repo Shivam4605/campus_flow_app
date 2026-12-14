@@ -1,6 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 
-abstract  class LoginService {
+abstract class LoginService {
   Future<UserCredential?> loginUser({
     required String email,
     required String password,
