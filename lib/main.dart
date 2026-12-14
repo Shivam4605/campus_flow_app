@@ -36,6 +36,6 @@ class MainApp extends StatelessWidget {
   }
 }
 
-Provider sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
+final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
   throw UnimplementedError('SharedPreferences has not been initialized');
 });

@@ -12,9 +12,10 @@ class LoginServiceImplemantation implements LoginService {
   final FirebaseFirestore _firebaseFirestore;
 
   const LoginServiceImplemantation({
-    required this._firebaseAuth,
-    required this._firebaseFirestore,
-  });
+    required FirebaseAuth firebaseAuth,
+    required FirebaseFirestore firebaseFirestore,
+  }) : _firebaseAuth = firebaseAuth,
+       _firebaseFirestore = firebaseFirestore;
 
   @override
   Future<UserCredential?> loginUser({
@@ -23,54 +24,78 @@ class LoginServiceImplemantation implements LoginService {
     required String selectedRole,
   }) async {
     try {
-      if (email.trim().isEmpty || password.trim().isEmpty) {
-        log("Validation Error: Email and Password cannot be empty.");
+      // Validate input
+      if (email.trim().isEmpty || password.isEmpty) {
+        await _showToast('Please enter email and password.');
         return null;
       }
 
-      UserCredential userCredential = await _firebaseAuth
-          .signInWithEmailAndPassword(
-            email: email.trim(),
-            password: password.trim(),
-          );
+      // Normalize selected role
+      final normalizedRole = selectedRole.trim().toLowerCase();
+
+      if (normalizedRole != 'student' && normalizedRole != 'faculty') {
+        await _showToast('Invalid selected role.');
+        return null;
+      }
+
+      // Authenticate user
+      final UserCredential userCredential = await _firebaseAuth
+          .signInWithEmailAndPassword(email: email.trim(), password: password);
 
       final user = userCredential.user;
-      if (user == null) return null;
 
-      Map<String, dynamic>? userInfo = await fetchUserProfile(user.uid);
+      if (user == null) {
+        await _firebaseAuth.signOut();
+        return null;
+      }
 
-      final userRole = userInfo?['role'];
-      if (userRole == selectedRole) {
-        return userCredential;
-      } else {
+      // Fetch user profile
+      final userInfo = await fetchUserProfile(user.uid);
+
+      if (userInfo == null) {
+        await _firebaseAuth.signOut();
+        await _showToast('User profile not found.');
+        return null;
+      }
+
+      // Retrieve registered role
+      final String userRole =
+          userInfo['role']?.toString().trim().toLowerCase() ?? '';
+
+      // Validate registered role
+      if (userRole != 'student' && userRole != 'faculty') {
+        await _firebaseAuth.signOut();
+        await _showToast('Invalid registered user role.');
+        return null;
+      }
+
+      // Compare selected and registered roles
+      if (userRole != normalizedRole) {
         await _firebaseAuth.signOut();
 
-        await FlutterToast(
-          backgroundColor: Colors.black,
-          msg: 'This email is registered as $userRole, not $selectedRole.',
-          fontSize: 15,
-          textColor: Colors.white,
-        ).flutterToastWidgets();
+        await _showToast(
+          'This email is registered as $userRole, '
+          'not $normalizedRole.',
+        );
 
         return null;
       }
+
+      log('Login successful');
+      log('Authenticated role: $userRole');
+
+      return userCredential;
     } on FirebaseAuthException catch (e) {
-      log("FirebaseAuthException in LoginService: [${e.code}] ${e.message}");
-      await FlutterToast(
-        backgroundColor: Colors.black,
-        msg: e.message ?? "Authentication failed",
-        fontSize: 15,
-        textColor: Colors.white,
-      ).flutterToastWidgets();
+      log('FirebaseAuthException: [${e.code}] ${e.message}');
+
+      await _showToast(e.message ?? 'Authentication failed.');
+
       rethrow;
     } catch (e) {
-      log("Login Error: $e");
-      await FlutterToast(
-        backgroundColor: Colors.black,
-        msg: e.toString(),
-        fontSize: 15,
-        textColor: Colors.white,
-      ).flutterToastWidgets();
+      log('Login Error: $e');
+
+      await _showToast('Unable to complete login. Please try again.');
+
       rethrow;
     }
   }
@@ -78,17 +103,28 @@ class LoginServiceImplemantation implements LoginService {
   @override
   Future<Map<String, dynamic>?> fetchUserProfile(String uid) async {
     try {
-      DocumentSnapshot<Map<String, dynamic>> userDoc = await _firebaseFirestore
-          .collection('users')
-          .doc(uid)
-          .get();
+      final DocumentSnapshot<Map<String, dynamic>> userDoc =
+          await _firebaseFirestore.collection('users').doc(uid).get();
 
-      if (userDoc.exists && userDoc.data() != null) {
-        return userDoc.data() as Map<String, dynamic>;
+      if (!userDoc.exists) {
+        log('User profile does not exist.');
+        return null;
       }
+
+      return userDoc.data();
     } catch (e) {
-      log("Error fetching user profile from Firestore: $e");
+      log('Error fetching user profile: $e');
+      return null;
     }
-    return null;
+  }
+
+  // Reusable toast
+  Future<void> _showToast(String message) async {
+    await FlutterToast(
+      backgroundColor: Colors.black,
+      msg: message,
+      fontSize: 15,
+      textColor: Colors.white,
+    ).flutterToastWidgets();
   }
 }
