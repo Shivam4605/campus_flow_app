@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../core/constants/app_colors.dart';
-import '../../../../../core/constants/app_size.dart';
 
 class Loader extends StatefulWidget {
   const Loader({super.key});
@@ -35,8 +34,8 @@ class _LoaderState extends State<Loader> with SingleTickerProviderStateMixin {
     return RotationTransition(
       turns: _controller,
       child: const SizedBox(
-        width: AppSizes.loaderSize,
-        height: AppSizes.loaderSize,
+        width: 24,
+        height: 24,
         child: CircularProgressIndicator(
           strokeWidth: 2.5,
           valueColor: AlwaysStoppedAnimation(AppColors.loader),
